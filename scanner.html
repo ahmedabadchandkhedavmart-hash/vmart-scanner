@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V-Mart Scanner</title>
+<style>
+body{margin:0;background:#f1f2f6;color:#1a1a2e;font-family:system-ui,sans-serif;text-align:center}
+header{background:#c8102e;color:#fff;padding:12px;border-bottom:4px solid #ffd200;font-size:1.3rem;font-weight:700}
+#reader{max-width:300px;min-height:200px;margin:16px auto;border:2px dashed #c8102e;border-radius:14px;overflow:hidden;background:#fff}
+button{font:inherit;font-weight:700;background:#c8102e;color:#fff;border:0;border-radius:10px;padding:13px;width:300px}
+</style></head><body>
+<header>V-Mart EOSS Scanner</header>
+<div id="reader"></div>
+<button id="start">Start scanner</button>
+<p id="msg">Tap the button, then hold the barcode in front of the camera.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+// Paste your Apps Script web app link (ends with /exec) here
+const APP_URL = "https://script.google.com/a/macros/limeroad.com/s/AKfycbxComodYyY2aXHz8U4TP56qPa4Xoz2I1wkvOMJdkT9Z11sFVbhF34oKZQZ7tCGFRTwUuQ/exec";
+const $ = id => document.getElementById(id);
+let audio, scanner, done = false;
+$("start").onclick = async () => {
+  audio = audio || new AudioContext();
+  $("start").hidden = true;
+  done = false;
+  try {
+    scanner = new Html5Qrcode("reader");
+    await scanner.start({facingMode: "environment"},
+      {fps: 10, qrbox: (w, h) => ({width: Math.floor(w * 0.85), height: Math.floor(h * 0.5)})},
+      found);
+  } catch (e) {
+    $("start").hidden = false;
+    $("msg").textContent = "Camera did not open. Allow camera access for this site. (" + e + ")";
+  }
+};
+async function found(code) {
+  if (done) return;
+  done = true;
+  const o = audio.createOscillator();
+  o.frequency.value = 1200;
+  o.connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + 0.15);
+  if (navigator.vibrate) navigator.vibrate(200);
+  $("msg").textContent = "Scanned: " + code;
+  try { await scanner.stop(); scanner.clear(); } catch (e) {}
+  $("start").hidden = false;
+  setTimeout(() => location.href = APP_URL + "?code=" + encodeURIComponent(code), 300);
+}
+</script>
+</body></html>
